@@ -8,7 +8,6 @@ secrets, uses no database, makes no network calls and calls no LLM.
 from __future__ import annotations
 
 import argparse
-import sys
 from typing import Literal
 
 from mcp.server.mcpserver import MCPServer
@@ -16,6 +15,9 @@ from mcp_types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 from . import SERVICE_NAME, __version__
+
+
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
 class HelloResult(BaseModel):
@@ -57,16 +59,17 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--version", action="version", version=f"{SERVICE_NAME} {__version__}")
     args = parser.parse_args(argv)
 
+    if args.transport == "streamable-http" and args.host not in LOCAL_HOSTS:
+        # Hard block: the pilot has no authentication and must never listen on a non-local address.
+        parser.error(
+            f"refusing to bind streamable-http to non-local host {args.host!r}; "
+            f"allowed hosts: {', '.join(LOCAL_HOSTS)}"
+        )
+
     server = build_server()
     if args.transport == "stdio":
         server.run("stdio")
     else:
-        if args.host not in ("127.0.0.1", "localhost", "::1"):
-            print(
-                "WARNING: binding to a non-local address. The pilot has no authentication; "
-                "do not expose it publicly.",
-                file=sys.stderr,
-            )
         server.run("streamable-http", host=args.host, port=args.port)
 
 
