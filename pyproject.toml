@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cups-mcp-pilot"
+version = "0.1.0"
+description = "Minimal MCP compatibility pilot: one read-only health-check tool"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["mcp==2.3.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+cups-mcp-pilot = "cups_mcp_pilot.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cups_mcp_pilot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
